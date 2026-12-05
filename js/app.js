@@ -4,8 +4,8 @@
   const ET = global.ET, U = ET.U, h = U.h, M = ET.Motor, V = ET.Vistas, Tm = ET.Temario, J = ET.Juego, Ico = ET.Ico;
   const App = ET.App = {};
   // [ruta, ícono, etiqueta, ¿va en la barra inferior del celular?]
-  const NAV = [['panel', 'mapa', 'Aprender', 1], ['biblioteca', 'libro', 'Biblioteca', 1], ['lab', 'lab', 'Laboratorio', 1], ['examen', 'examen', 'Examen', 1], ['errores', 'errores', 'Mis errores', 0], ['tienda', 'tienda', 'Tienda', 0], ['perfil', 'perfil', 'Perfil', 1], ['ajustes', 'ajustes', 'Ajustes', 0]];
-  const ACTIVO = { panel: 'panel', nivel: 'panel', teoria: 'panel', reto: 'panel', biblioteca: 'biblioteca', practica: 'panel', repaso: 'panel', reintento: 'errores', examen: 'examen', errores: 'errores', lab: 'lab', ajustes: 'ajustes', perfil: 'perfil', tienda: 'tienda' };
+  const NAV = [['panel', 'mapa', 'Aprender', 1], ['biblioteca', 'libro', 'Biblioteca', 1], ['lab', 'lab', 'Laboratorio', 1], ['examen', 'examen', 'Examen', 1], ['errores', 'errores', 'Mis errores', 0], ['perfil', 'perfil', 'Perfil', 1], ['ajustes', 'ajustes', 'Ajustes', 0]];
+  const ACTIVO = { panel: 'panel', nivel: 'panel', teoria: 'panel', reto: 'panel', biblioteca: 'biblioteca', practica: 'panel', repaso: 'panel', reintento: 'errores', examen: 'examen', errores: 'errores', lab: 'lab', ajustes: 'ajustes', perfil: 'perfil', tienda: 'perfil' };
   const INMERSIVO = new Set(['practica', 'repaso', 'reintento', 'reto']);   // pantallas de lección: sin menús, solo la lección
   let limpiar = null;
 
@@ -30,14 +30,12 @@
     App.chips().forEach((x, i) => { if (antes[i] !== undefined && antes[i] !== x.textContent) x.classList.add('sube'); c.appendChild(x); });
   }
 
-  /** indicadores del juego (racha, monedas, vidas, nivel): arriba en todas las pantallas */
+  /** indicadores del juego (racha y nivel): arriba en todas las pantallas */
   App.chips = function () {
-    const rv = M.rachaVigente(), nj = M.nivelJugador(), vd = J.vidas(), st = M.stats();
+    const rv = M.rachaVigente(), nj = M.nivelJugador(), st = M.stats();
     const chip = (href, ico, valor, cls, titulo) => h('a', { class: 'chip-j ' + cls, href, title: titulo, 'aria-label': titulo }, Ico(ico, { tam: 20 }), h('b', { text: String(valor) }));
     return [
       chip('#/perfil', 'llama', rv.dias, 'llama' + (rv.hoyHecha ? ' hoy' : (rv.dias ? ' riesgo' : ' apagada')), rv.dias ? 'Racha de ' + rv.dias + ' día' + (rv.dias === 1 ? '' : 's') + (rv.hoyHecha ? '. Hoy ya practicaste.' : '. Practica hoy para mantenerla.') : 'Sin racha: practica hoy para empezarla.'),
-      chip('#/tienda', 'moneda', J.monedas(), 'moneda', J.monedas() + ' monedas. Abre la Tienda.'),
-      chip('#/perfil', 'corazon', vd.n, 'vida' + (vd.n === 0 ? ' sin' : ''), vd.n + ' de ' + vd.max + ' vidas (se usan en los retos de nivel).'),
       chip('#/perfil', 'rayo', st.xp, 'xp', 'Nivel ' + nj.nivel + ' · ' + st.xp + ' XP')
     ];
   };
@@ -75,7 +73,7 @@
           else if (args[0] === 'resultado') fn = (hh, a, q) => V.examenResultado(hh, a.slice(1), q);
           else fn = V.examenHub; break;
         case 'biblioteca': fn = V.biblioteca; break;
-        case 'perfil': fn = V.perfil; break; case 'tienda': fn = V.tienda; break;
+        case 'perfil': fn = V.perfil; break; case 'tienda': location.replace('#/perfil'); return;   // la Tienda se quitó
         case 'errores': fn = V.errores; break; case 'lab': fn = V.lab; break; case 'ajustes': fn = V.ajustes; break;
         default: location.replace('#/panel'); return;
       }
@@ -91,7 +89,7 @@
     // logros que se desbloquearon fuera de una lección (p. ej. al estudiar un tema o abrir el laboratorio)
     setTimeout(() => { if (ET.Vc.celebrarLogros) ET.Vc.celebrarLogros(); }, 450);
   };
-  /** refresca solo los indicadores de arriba (tras ganar XP o monedas sin cambiar de pantalla) */
+  /** refresca solo los indicadores de arriba (tras ganar XP sin cambiar de pantalla) */
   App.refrescarChips = pintarChips;
   let iniciado = false;
   App.iniciar = function () {

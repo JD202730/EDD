@@ -25,7 +25,7 @@
     pond: { ic: '⚖', t: 'Grafo ponderado al azar', tipo: 'svg', par: [PAR('n', 'Nodos', 4, 20, 1, 9), PAR('grado', 'Conexiones por nodo', 1.5, 4.5, .5, 2.5)], build: p => G.aleatorio(p.n, p.grado, p.seed, { pond: true }), nota: 'Pesos al azar entre 1 y 9 en cada arista.' }
   };
   const TABS = {
-    grafos: { t: 'Grafos: BFS y DFS', escenas: ['clase', 'aleatorio', 'arbol', 'red', 'laberinto', 'islas', 'calles', 'ciudades'], alg: 'bfs', cmp: 'dfsRec' },
+    grafos: { t: 'Grafos: BFS y DFS', escenas: ['clase', 'aleatorio', 'arbol', 'laberinto', 'calles'], alg: 'bfs', cmp: 'dfsRec' },
     caminos: { t: 'Caminos mínimos: Dijkstra y A*', escenas: ['s12', 'trueque', 'ciudades', 'pond', 'negativo', 'calles', 'laberinto'], alg: 'dijkstra', cmp: 'astar' }
   };
   /** algoritmos que tienen sentido en cada escenario de cada pestaña (el primero es el predeterminado) */

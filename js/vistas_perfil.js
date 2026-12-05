@@ -1,4 +1,4 @@
-/* vistas_perfil.js — perfil del estudiante (nivel, racha, logros, estadísticas, actividad), tienda de monedas y avisos de logros.
+/* vistas_perfil.js — perfil del estudiante (nivel, racha, logros, estadísticas, actividad), selector de color y avisos de logros.
    Aquí viven también los bloques del panel anterior (números, actividad reciente, errores, temas a reforzar) para no perder ninguna función. */
 (function (global) {
   'use strict';
@@ -19,7 +19,7 @@
   function siguienteAviso() {
     if (mostrando || !cola.length) return;
     mostrando = true; const l = cola.shift();
-    const n = h('div', { class: 'logro-pop', role: 'status' }, medalla(l, true, 54), h('div', null, h('div', { class: 'peq tenue', text: 'Logro desbloqueado' }), h('strong', { text: l.nombre }), h('div', { class: 'peq suave', text: l.desc + ' +' + J.PREMIOS.logro + ' monedas.' })));
+    const n = h('div', { class: 'logro-pop', role: 'status' }, medalla(l, true, 54), h('div', null, h('div', { class: 'peq tenue', text: 'Logro desbloqueado' }), h('strong', { text: l.nombre }), h('div', { class: 'peq suave', text: l.desc })));
     document.body.appendChild(n); Fx.confeti(30);
     setTimeout(() => { n.classList.add('sale'); setTimeout(() => { n.remove(); mostrando = false; siguienteAviso(); }, 350); }, 3400);
     ET.App.refrescarChips();
@@ -36,7 +36,7 @@
       h('div', { class: 'perfil-t' }, h('div', { class: 'peq tenue', text: 'Tu perfil' }), h('h1', { text: 'Nivel ' + nj.nivel }),
         h('div', { class: 'perfil-xp' }, Vc.barra(p), h('div', { class: 'peq tenue', text: st.xp + ' XP · faltan ' + (nj.sig - st.xp) + ' para el nivel ' + (nj.nivel + 1) }))),
       h('div', { class: 'perfil-cifras' },
-        cifra('llama', rv.dias, 'días de racha'), cifra('moneda', J.monedas(), 'monedas'), cifra('rayo', st.xp, 'XP en total'), cifra('check', st.respondidas, 'ejercicios respondidos')));
+        cifra('llama', rv.dias, 'días de racha'), cifra('trofeo', J.logrosEstado().filter(x => x.ok).length, 'logros'), cifra('rayo', st.xp, 'XP en total'), cifra('check', st.respondidas, 'ejercicios respondidos')));
   }
   const cifra = (ico, v, t) => h('div', { class: 'cifra' }, Ico(ico, { tam: 26 }), h('b', { text: String(v) }), h('span', { text: t }));
 
@@ -93,9 +93,8 @@
   V.perfil = function (host) {
     host.appendChild(cabecera());
     host.appendChild(h('div', { class: 'perfil-atajos' },
-      h('a', { class: 'atajo', href: '#/tienda' }, Ico('tienda', { tam: 24 }), h('div', null, h('strong', { text: 'Tienda' }), h('span', { text: J.monedas() + ' monedas' }))),
       h('a', { class: 'atajo', href: '#/errores' }, Ico('errores', { tam: 24 }), h('div', null, h('strong', { text: 'Mis errores' }), h('span', { text: M.stats().erroresAbiertos + ' pendientes' }))),
-      h('a', { class: 'atajo', href: '#/ajustes' }, Ico('ajustes', { tam: 24 }), h('div', null, h('strong', { text: 'Ajustes' }), h('span', { text: 'Tema, umbral y copia del progreso' })))));
+      h('a', { class: 'atajo', href: '#/ajustes' }, Ico('ajustes', { tam: 24 }), h('div', null, h('strong', { text: 'Ajustes' }), h('span', { text: 'Tema, color, umbral y copia del progreso' })))));
     host.appendChild(seccionLogros());
     host.appendChild(seccionProgreso());
     host.appendChild(seccionMeta());
@@ -104,40 +103,16 @@
     host.appendChild(seccionErrores());
   };
 
-  /* ---------- tienda ---------- */
-  function articulo(a, motivoNo, onBuy) {
-    const comprable = !motivoNo && J.monedas() >= a.precio;
-    return h('div', { class: 'articulo' }, h('div', { class: 'articulo-ic' }, Ico(a.icono, { tam: 40 })), h('div', { class: 'articulo-t' }, h('strong', { text: a.nombre }), h('div', { class: 'peq suave', text: a.desc }), motivoNo ? h('div', { class: 'peq tenue', text: motivoNo }) : null),
-      h('button', { type: 'button', class: 'btn' + (comprable ? '' : ' sec'), disabled: !!motivoNo || null, onclick: onBuy }, Ico('moneda', { tam: 18 }), String(a.precio)));
-  }
-  V.tienda = function (host) {
-    const j = J.estado();
-    const cab = h('section', { class: 'card tienda-cab' }, h('div', null, h('div', { class: 'peq tenue', text: 'Tus monedas' }), h('div', { class: 'tienda-saldo' }, Ico('moneda', { tam: 40 }), h('b', { id: 'saldo', text: String(J.monedas()) }))), h('p', { class: 'suave', text: 'Las monedas se ganan estudiando. Aquí se gastan en cosas que te ayudan a seguir (escudos y vidas) y en colores para personalizar la app.' }));
-    host.appendChild(cab);
-    const comprar = id => { const r = J.comprar(id); Vc.toast((r.ok ? '✔ ' : '') + r.msg); if (r.ok) { Fx.confeti(24); Vc.celebrarLogros(); } ET.App.render(); };
-    const cA = h('section', { class: 'card' }, h('h2', { text: 'Ayudas' }));
-    J.ARTICULOS.forEach(a => cA.appendChild(articulo(a, a.puede(), () => comprar(a.id))));
-    cA.appendChild(h('div', { class: 'peq tenue espacio', text: 'Escudos: ' + J.escudos() + ' de ' + J.MAX_ESCUDOS + ' · Vidas: ' + J.vidas().n + ' de ' + J.MAX_VIDAS }));
-    host.appendChild(cA);
-    const cP = h('section', { class: 'card' }, h('h2', { text: 'Paletas de color' }), h('p', { class: 'suave', text: 'Cambian el color principal de botones, camino y barras. El modo claro u oscuro se elige en Ajustes.' }));
-    const grid = h('div', { class: 'paletas' });
+  /* ---------- paleta de color (libre; se muestra en Ajustes) ---------- */
+  V.paletasCard = function () {
+    const c = h('section', { class: 'card' }, h('h2', { text: 'Color de la app' }), h('p', { class: 'suave', text: 'Cambia el color principal de botones, camino y barras. Elige el que quieras; el modo claro u oscuro va aparte.' }));
+    const grid = h('div', { class: 'paletas', role: 'radiogroup', 'aria-label': 'Color de la app' });
     J.PALETAS.forEach(pa => {
-      const tengo = J.tienePaleta(pa.id), activa = J.paletaActiva() === pa.id;
+      const activa = J.paletaActiva() === pa.id;
       const m = h('span', { class: 'paleta-m' }); m.style.background = 'linear-gradient(135deg,' + pa.muestra[0] + ',' + pa.muestra[1] + ')';
       grid.appendChild(h('div', { class: 'paleta' + (activa ? ' act' : '') }, m, h('strong', { text: pa.nombre }),
-        tengo ? h('button', { type: 'button', class: 'btn peq ' + (activa ? 'ok' : 'sec'), disabled: activa || null, onclick: () => { J.activarPaleta(pa.id); ET.App.render(); } }, activa ? 'En uso' : 'Usar')
-          : h('button', { type: 'button', class: 'btn peq' + (J.monedas() >= pa.precio ? '' : ' sec'), onclick: () => comprar('paleta_' + pa.id) }, Ico('moneda', { tam: 16 }), String(pa.precio))));
+        h('button', { type: 'button', role: 'radio', 'aria-checked': activa ? 'true' : 'false', class: 'btn peq ' + (activa ? 'ok' : 'sec'), disabled: activa || null, onclick: () => { J.activarPaleta(pa.id); const nueva = V.paletasCard(); nueva.className = c.className; c.replaceWith(nueva); const b = nueva.querySelector('.paleta.act button'); if (b) b.focus({ preventScroll: true }); } }, activa ? 'En uso' : 'Usar')));
     });
-    cP.appendChild(grid); host.appendChild(cP);
-    const P = J.PREMIOS, R = J.RETO;
-    host.appendChild(h('section', { class: 'card' }, h('h2', { text: 'Cómo se ganan las monedas' }), h('ul', { class: 'reglas' },
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: '+' + P.ejercicio + ' por cada ejercicio resuelto, y +' + P.sinAyuda + ' más si lo resuelves a la primera y sin pistas.' })),
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: '+' + P.leccion + ' al terminar una lección con 80 % de aciertos o más, y +' + P.leccionPerfecta + ' si no fallas ninguno.' })),
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: '+' + P.etapa + ' al completar una etapa y +' + P.nivel + ' al completar un nivel.' })),
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: '+' + P.reto + ' (y +' + R.xpBonus + ' XP) la primera vez que superas el reto de un nivel.' })),
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: '+' + P.logro + ' por cada logro desbloqueado.' })),
-      h('li', null, Ico('moneda', { tam: 18 }), h('span', { text: 'En un examen: ' + P.examenPorPunto + ' por cada punto de la nota sobre 5 (hasta ' + P.examenTope + ').' })))));
-    const movs = j.movs.slice(0, 12);
-    host.appendChild(h('section', { class: 'card' }, h('h2', { text: 'Últimos movimientos' }), movs.length ? movs.map(m => h('div', { class: 'fila sep peq fila-act' }, h('span', { text: m.motivo }), h('b', { class: m.n > 0 ? 'ganado' : 'gastado', text: (m.n > 0 ? '+' : '') + m.n }), h('span', { class: 'tenue', text: U.fmtFecha(m.t) }))) : h('p', { class: 'suave', text: 'Todavía no hay movimientos: resuelve un ejercicio para ganar tu primera moneda.' })));
+    c.appendChild(grid); return c;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,12 +8,12 @@ colas, listas enlazadas, heaps (min/max) y condicionales**. El contenido sale de
 * **🗺️ Ruta de aprendizaje con juego** (pantalla *Aprender*): un mapa por unidades (los 14 niveles) con los nodos de cada una —etapas A, B y
   C, **Reto del nivel** y **Examen del nivel**—; cada nodo muestra su estado real (bloqueado, disponible, en curso, completado) y abre una
   hoja con lo que implica. Las prácticas son **lecciones de 10 ejercicios** con barra de progreso, retroalimentación inmediata y pantalla de
-  resultados. Hay **XP, racha diaria** (con escudos), **monedas** (que se gastan en la *Tienda*: escudos de racha, recarga de vidas y paletas de
-  color), **vidas** (solo en el Reto: 5, +1 cada 20 min), **23 logros** con progreso real y un **Perfil** con tus cifras. Nada de eso cambia
+  resultados. Hay **XP, racha diaria**, **meta diaria**, **22 logros** con progreso real, un **Perfil** con tus cifras y un **color de la app**
+  que eliges libremente en *Ajustes* (Clásica, Océano, Uva o Brasa). Nada de eso cambia
   cómo se califica ni cómo se desbloquea el avance, y todo se guarda con el resto del progreso. Reglas y diseño en
   [`docs/DISENO.md`](docs/DISENO.md). Tema claro (verde) y oscuro (grises cálidos + verde), menú lateral en escritorio y barra inferior en el teléfono,
   animaciones que se apagan con «reducir movimiento».
-* **🕸 Grafos: BFS, DFS y caminos mínimos** (*Laboratorio → Grafos: BFS y DFS* y *Caminos mínimos*; niveles libres **15** y **16**, S12-C1 y S12-C2): eliges el **problema** —grafo de la clase, grafo al azar, árbol (con el orden de visita numerado), red social (grados de separación), **laberinto** (siempre uno distinto, con construcción animada con DFS), **islas**, **mapa de calles** al estilo del mapa de GTA, mapa de ciudades de Colombia, el trueque de Rafael, un grafo con pesos negativos…—, **cuántos nodos** o qué tamaño tiene y el **algoritmo**: BFS, DFS recursivo e iterativo, BFS bidireccional, Dijkstra (con búsqueda lineal o con heap), A* (con heurística admisible, ninguna o sobrestimada), Bellman-Ford y Floyd-Warshall. Puedes **comparar dos algoritmos lado a lado** («¿cuál sale primero?»), mover el origen o el destino con un clic, ver la cola, la pila o la tabla de costos y el **código Python** con la línea que se ejecuta, y practicar tú el recorrido (modo «Practicar»). El motor es `js/sim_grafo.js` y `js/sim_grafo_alg.js`; sus resultados se comparan con implementaciones independientes y con el intérprete (`pruebaGrafo`).
+* **🕸 Grafos: BFS, DFS y caminos mínimos** (*Laboratorio → Grafos: BFS y DFS* y *Caminos mínimos*; niveles libres **15** y **16**, S12-C1 y S12-C2): eliges el **problema** —grafo de la clase, grafo al azar, árbol (con el orden de visita numerado), **laberinto** (siempre uno distinto, con construcción animada con DFS), **mapa de calles** al estilo del mapa de GTA y, en *Caminos mínimos*, el mapa de ciudades de Colombia, el trueque de Rafael, un grafo con pesos negativos…—, **cuántos nodos** o qué tamaño tiene y el **algoritmo**: BFS, DFS recursivo e iterativo, BFS bidireccional, Dijkstra (con búsqueda lineal o con heap), A* (con heurística admisible, ninguna o sobrestimada), Bellman-Ford y Floyd-Warshall. Puedes **comparar dos algoritmos lado a lado** («¿cuál sale primero?»), mover el origen o el destino con un clic, ver la cola, la pila o la tabla de costos y el **código Python** con la línea que se ejecuta, y practicar tú el recorrido (modo «Practicar»). El motor es `js/sim_grafo.js` y `js/sim_grafo_alg.js`; sus resultados se comparan con implementaciones independientes y con el intérprete (`pruebaGrafo`).
 * **🎬 Animaciones paso a paso** (*Laboratorio*): lista enlazada simple y doble (insertar al inicio, al final y en una posición,
   eliminar, buscar, invertir, ciclos con la liebre y la tortuga), pilas (apilar, balanceo de símbolos, pila monótona), colas
   (`list.pop(0)` frente a `deque.popleft()`, deque y cola circular), arreglos (direcciones, prefijos, Kadane, dos punteros,
@@ -126,7 +126,7 @@ tendrás dos progresos separados: exporta/importa para pasarlos.
 index.html            aplicación
 pruebas.html          página de pruebas automáticas (ver más abajo)
 css/estilos.css       estilos base (claro/oscuro, responsive)
-css/juego.css         identidad visual: tokens de color (claro, oscuro, paletas), menú, mapa, lección, perfil, tienda y animaciones
+css/juego.css         identidad visual: tokens de color (claro, oscuro, paletas), menú, mapa, lección, perfil, color y animaciones
 fonts/                Lexend (subconjunto latino, licencia OFL)
 js/util.js            RNG con semilla, DOM, almacenamiento, resaltado de Python
 js/pyparse.js         tokenizador y parser de un subconjunto de Python
@@ -164,9 +164,9 @@ js/banco_ext.js … ext3.js   niveles 9-14 (TAD y memoria, arreglos, pilas y col
 js/banco_retiro.js    lista de preguntas «básicas» retiradas (siguen registradas pero no se sirven)
 js/motor.js           estado, dominio, desbloqueos, selección adaptativa, errores, exámenes, recomendaciones, racha y eventos (`M.on`)
 js/ui.js              iconos SVG, mascota «Nodo» y efectos (confeti, números flotantes, contraste automático por unidad)
-js/juego.js           monedas, vidas, escudos, meta diaria, logros, tienda y retos (`ET.Juego`; escucha los eventos del Motor)
+js/juego.js           racha, meta diaria, logros, paleta de color y retos (`ET.Juego`; escucha los eventos del Motor)
 js/vistas_mapa.js     pantalla Aprender: mapa de unidades, nodos y hoja de información
-js/vistas_perfil.js   Perfil, Tienda y ventanas de logro
+js/vistas_perfil.js   Perfil, selector de color (se muestra en Ajustes) y ventanas de logro
 js/vistas_practica.js lección de 10, Reto del nivel, repaso, reintento y resultados
 js/sim_grafo.js, sim_grafo_alg.js   grafos: modelo, generadores (laberinto, islas, mapa de calles, red social…), listados de código y trazas de BFS, DFS, Dijkstra, A*, Bellman-Ford, Floyd-Warshall
 js/vistas_grafos.js   Laboratorio de grafos (escenarios, comparación, lienzos de laberinto y mapa, modo práctica)
@@ -247,9 +247,9 @@ niveles están en la lista `niveles` del mismo archivo.
 * **Intérprete de Python** (el que ejecuta el código del estudiante): 58 fragmentos (aritmética con int/float, cadenas,
   listas, dicts, comprensiones, f-strings, clases y herencia, excepciones, `lru_cache`, `deque`, recursión, errores de
   ejecución…) comparados **tal cual contra CPython 3.12**: salida estándar y tipo de excepción idénticos.
-* **Juego y progreso** (`pruebas/juego_test.js`, botón «Juego» de `pruebas.html`): 61 comprobaciones de las reglas —monedas, vidas y su
-  recarga, racha con escudos y fechas locales, premios por ejercicio/lección/etapa/nivel/reto/examen, 23 logros, tienda y paletas (con la
-  migración de «Bosque» a «Uva»), persistencia y lectura de progreso guardado antes de existir el juego—; hace copia del progreso y la
+* **Juego y progreso** (`pruebas/juego_test.js`, botón «Juego» de `pruebas.html`): 49 comprobaciones de las reglas —que ya no existen
+  monedas, vidas ni tienda, racha y fechas locales, logros, lecciones y retos (se superan con 7 aciertos a la primera), paletas libres,
+  persistencia, progreso guardado antes de existir el juego y limpieza del progreso que aún traía monedas, vidas o escudos—; hace copia del progreso y la
   restaura al terminar. La interfaz se recorrió a mano en claro y oscuro, a 1 280 px y a 375 px (sin desbordes horizontales), con teclado, y las 18
   pantallas principales cargan sin errores.
 * **Grafos** (`pruebas/grafo_test.js`, botón «Grafos»): 1 485 comprobaciones —los listados de Python se ejecutan con el intérprete y dan lo mismo que la animación; BFS, DFS, Dijkstra, A*, Bellman-Ford, Floyd-Warshall, bidireccional e islas contra implementaciones independientes sobre cientos de grafos al azar; las cifras de las diapositivas (BFS A B C D E F G, DFS A B E F C G D, Dijkstra cierra S A C D B F E I X con 11 por S D E X, A* expande solo 6 nodos, trueque 35, peso negativo C = 3 frente a 0); que cada laberinto nuevo sea distinto y que el código de construcción haga laberintos perfectos—; el banco de los niveles 15 y 16 y la Biblioteca (109 bloques de código comparados con CPython) pasan sin fallos.

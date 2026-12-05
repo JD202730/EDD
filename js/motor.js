@@ -39,7 +39,7 @@
   M.estado = () => E;
   M.guardar = guardar;
   M.hoy = hoy; M.fechaLocal = fechaLocal; M.diasEntre = diasEntre;
-  /** suscripción a los eventos del Motor: 'practica', 'examen', 'racha' (los usa ET.Juego para monedas, logros y meta diaria) */
+  /** suscripción a los eventos del Motor: 'practica', 'examen', 'racha' (los usa ET.Juego para logros y meta diaria) */
   M.on = f => { oyentes.push(f); };
   M.reiniciar = () => { E = vacio(); guardar(); };
   M.exportar = () => JSON.stringify(E, null, 1);
@@ -104,24 +104,19 @@
     };
   };
   M.nivelJugador = () => ({ nivel: Math.floor(Math.sqrt(E.xp / 60)) + 1, sig: Math.pow(Math.floor(Math.sqrt(E.xp / 60)) + 1, 2) * 60, ant: Math.pow(Math.floor(Math.sqrt(E.xp / 60)), 2) * 60 });
-  /** cuenta el día de hoy en la racha; un escudo de racha (Tienda) cubre un día sin practicar por escudo */
+  /** cuenta el día de hoy en la racha: sigue si ayer hubo práctica; si faltó algún día, vuelve a empezar en 1 */
   function tocarRacha() {
     const h = hoy(); if (E.racha.ultimo === h) return;
-    let dias = 1, escudo = 0;
-    if (E.racha.ultimo) {
-      const faltaron = diasEntre(E.racha.ultimo, h) - 1, escudos = (E.juego && E.juego.escudos) || 0;
-      if (faltaron <= 0) dias = E.racha.dias + 1; else if (faltaron <= escudos) { dias = E.racha.dias + 1; escudo = faltaron; }
-    }
-    E.racha.dias = dias; E.racha.ultimo = h; emitir('racha', { dias, escudo });
+    let dias = 1;
+    if (E.racha.ultimo && diasEntre(E.racha.ultimo, h) - 1 <= 0) dias = E.racha.dias + 1;
+    E.racha.dias = dias; E.racha.ultimo = h; emitir('racha', { dias });
   }
-  /** racha que se muestra: si pasaron días sin practicar (y no hay escudos que los cubran) vale 0, no la cifra vieja */
+  /** racha que se muestra: si pasaron días sin practicar vale 0, no la cifra vieja */
   M.rachaVigente = function () {
-    const h = hoy(), u = E.racha.ultimo; if (!u) return { dias: 0, hoyHecha: false, enRiesgo: false, protegida: false };
-    if (u === h) return { dias: E.racha.dias, hoyHecha: true, enRiesgo: false, protegida: false };
-    const faltaron = diasEntre(u, h) - 1, escudos = (E.juego && E.juego.escudos) || 0;
-    if (faltaron <= 0) return { dias: E.racha.dias, hoyHecha: false, enRiesgo: true, protegida: false };
-    if (faltaron <= escudos) return { dias: E.racha.dias, hoyHecha: false, enRiesgo: true, protegida: true };
-    return { dias: 0, hoyHecha: false, enRiesgo: false, protegida: false };
+    const h = hoy(), u = E.racha.ultimo; if (!u) return { dias: 0, hoyHecha: false, enRiesgo: false };
+    if (u === h) return { dias: E.racha.dias, hoyHecha: true, enRiesgo: false };
+    if (diasEntre(u, h) - 1 <= 0) return { dias: E.racha.dias, hoyHecha: false, enRiesgo: true };
+    return { dias: 0, hoyHecha: false, enRiesgo: false };
   };
 
   /* ============ registro de resultados ============ */

@@ -434,7 +434,7 @@ Y con el grafo de la clase, de A a G: BFS da **A → C → G** (2 aristas); DFS 
 
   B.tema({
     id: 'gf-camino', area: 'gf', titulo: 'Camino más corto sin pesos con BFS (prev)', fuente: 'S12-C1 · diap. 8', nivel: 15,
-    conceptos: ['gr_camino'], lab: [{ tab: 'grafos', e: 'red.bfs', texto: 'Grados de separación en una red social' }, { tab: 'grafos', e: 'laberinto.bfs', texto: 'El camino más corto de un laberinto' }, { tab: 'grafos', e: 'calles.bidir.bfs', texto: 'BFS bidireccional contra BFS en un mapa' }], alias: 'prev predecesor reconstruir camino saltos grados de separacion',
+    conceptos: ['gr_camino'], lab: [{ tab: 'grafos', e: 'laberinto.bfs', texto: 'El camino más corto de un laberinto' }, { tab: 'grafos', e: 'calles.bidir.bfs', texto: 'BFS bidireccional contra BFS en un mapa' }], alias: 'prev predecesor reconstruir camino saltos grados de separacion',
     definicion: R`
 Para recuperar el **camino** (y no solo la distancia), BFS guarda en §prev[v]§ **desde qué nodo se llegó** a §v§. Luego se sigue §prev§ **hacia atrás** desde el destino hasta el origen y se **invierte** la lista.
 
@@ -528,7 +528,7 @@ De A a E: §prev[E] = B§, §prev[B] = A§ → **A → B → E** (2 aristas). Ob
 
   B.tema({
     id: 'gf-islas', area: 'gf', titulo: 'Contar islas y componentes con BFS o DFS', fuente: 'S12-C1 · diap. 12, 14', nivel: 15,
-    conceptos: ['gr_islas'], lab: [{ tab: 'grafos', e: 'islas.islasBfs', texto: 'Contar islas con BFS' }, { tab: 'grafos', e: 'islas.islasBfs.islasDfs', texto: 'BFS contra DFS contando islas' }], alias: 'numero de islas componentes conexas cuadricula flood fill inundacion',
+    conceptos: ['gr_islas'], lab: [], alias: 'numero de islas componentes conexas cuadricula flood fill inundacion',
     definicion: R`
 **Número de islas**: dada una cuadrícula de **1 (tierra)** y **0 (agua)**, contar las **islas** (grupos de celdas de tierra conectadas por arriba, abajo, izquierda y derecha).
 

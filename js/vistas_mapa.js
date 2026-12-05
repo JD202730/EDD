@@ -107,11 +107,10 @@
       } else cta = h('a', { class: 'btn grande hoja-cta', href: '#/practica/' + n + '/' + e }, Ico('jugar', { tam: 18 }), nd.estado === 'hecha' ? 'Practicar de nuevo' : (d.n ? 'Seguir practicando' : 'Comenzar'));
       extra.push(h('a', { class: 'btn sec hoja-sec', href: '#/teoria/' + n }, Ico('libro', { tam: 18 }), 'Repasar la teoría'));
     } else if (nd.tipo === 'reto') {
-      const R = J.RETO, vd = J.vidas();
-      cont.appendChild(h('p', { class: 'suave', text: R.preguntas + ' ejercicios mezclados de las tres etapas del nivel. Gastas tus vidas (hasta ' + J.MAX_VIDAS + ') y cada ejercicio fallado te quita una. Lo superas acertando ' + R.aciertosMin + ' o más a la primera sin quedarte sin vidas.' }));
-      cont.appendChild(h('ul', { class: 'hoja-lista' }, h('li', null, Ico('rayo', { tam: 18 }), h('span', { text: 'La primera vez que lo superas: +' + R.xpBonus + ' XP y +' + J.PREMIOS.reto + ' monedas.' })), h('li', null, Ico('corazon', { tam: 18 }), h('span', { text: 'Tus vidas ahora: ' + vd.n + ' de ' + vd.max + (vd.n < vd.max ? ' (la próxima en ' + Math.ceil(vd.proximaMs / 60000) + ' min).' : '.') })), h('li', null, Ico('check', { tam: 18 }), h('span', { text: 'Cada ejercicio cuenta para tu dominio, como en la práctica normal.' }))));
+      const R = J.RETO;
+      cont.appendChild(h('p', { class: 'suave', text: R.preguntas + ' ejercicios mezclados de las tres etapas del nivel. Lo superas acertando ' + R.aciertosMin + ' o más a la primera.' }));
+      cont.appendChild(h('ul', { class: 'hoja-lista' }, h('li', null, Ico('rayo', { tam: 18 }), h('span', { text: 'La primera vez que lo superas: +' + R.xpBonus + ' XP.' })), h('li', null, Ico('check', { tam: 18 }), h('span', { text: 'Cada ejercicio cuenta para tu dominio, como en la práctica normal.' }))));
       if (nd.estado === 'bloq') { cont.appendChild(h('div', { class: 'rec aviso' }, Ico('candado', { tam: 22 }), h('div', { text: 'Se desbloquea al completar la etapa A de este nivel.' }))); cta = h('a', { class: 'btn grande hoja-cta sec', href: '#/nivel/' + n }, 'Ver el nivel'); }
-      else if (vd.n < 1) { cont.appendChild(h('div', { class: 'rec mal' }, Ico('corazon', { tam: 22 }), h('div', { text: 'No te quedan vidas. Espera ' + Math.ceil(vd.proximaMs / 60000) + ' min a la próxima o recárgalas en la Tienda.' }))); cta = h('a', { class: 'btn grande hoja-cta', href: '#/tienda' }, Ico('tienda', { tam: 18 }), 'Ir a la Tienda'); }
       else cta = h('a', { class: 'btn grande hoja-cta', href: '#/reto/' + n }, Ico('cofre', { tam: 20 }), nd.estado === 'hecha' ? 'Repetir el reto' : 'Aceptar el reto');
     } else {
       cont.appendChild(h('p', { class: 'suave', text: 'Sin pistas ni teoría mientras resuelves. Al final recibes tu nota, el informe por tema y la revisión de cada pregunta. Elige cuántas preguntas y si quieres tiempo.' }));
@@ -137,10 +136,10 @@
     const rv = M.rachaVigente(), hoy = J.xpHoy(), meta = J.metaDiaria(), hecho = M.estado().historial.length > 0;
     const humor = hoy >= meta ? 'celebra' : (rv.hoyHecha ? 'feliz' : (rv.enRiesgo ? 'neutral' : 'feliz'));
     let titulo, texto;
-    if (!hecho) { titulo = 'Empecemos por el nivel 1'; texto = 'Cada ejercicio resuelto suma XP y monedas. Con uno al día empiezas una racha.'; }
+    if (!hecho) { titulo = 'Empecemos por el nivel 1'; texto = 'Cada ejercicio resuelto suma XP. Con uno al día empiezas una racha.'; }
     else if (hoy >= meta) { titulo = 'Meta del día cumplida'; texto = 'Llevas ' + hoy + ' XP hoy. Sigue si quieres adelantar la ruta.'; }
     else if (rv.hoyHecha) { titulo = 'Buen ritmo hoy'; texto = 'Llevas ' + hoy + ' de ' + meta + ' XP. ' + (actual ? 'Tu siguiente objetivo está marcado en el mapa.' : 'Ya completaste toda la ruta: prueba un examen acumulativo.'); }
-    else if (rv.enRiesgo) { titulo = rv.protegida ? 'Hoy te cubre un escudo' : 'Tu racha de ' + rv.dias + ' día' + (rv.dias === 1 ? '' : 's') + ' te espera'; texto = rv.protegida ? 'No practicaste ayer, pero tu escudo de racha mantiene los ' + rv.dias + ' días. Practica hoy para no gastarlo otra vez.' : 'Practica hoy para no perderla. Un ejercicio basta.'; }
+    else if (rv.enRiesgo) { titulo = 'Tu racha de ' + rv.dias + ' día' + (rv.dias === 1 ? '' : 's') + ' te espera'; texto = 'Practica hoy para no perderla. Un ejercicio basta.'; }
     else { titulo = 'Hoy puedes empezar una racha'; texto = 'Practica un ejercicio y la llama se enciende.'; }
     const sa = h('section', { class: 'saludo' }, h('div', { class: 'saludo-m' }, ET.Mascota(humor, 92)), h('div', { class: 'saludo-t' }, h('h1', { text: titulo }), h('p', { text: texto }), actual ? h('a', { class: 'btn saludo-cta', href: '#/practica/' + actual.n + '/' + actual.e }, Ico('jugar', { tam: 18 }), 'Continuar: nivel ' + actual.n + ', etapa ' + actual.e) : h('a', { class: 'btn saludo-cta', href: '#/examen/config/acumulativo' }, 'Examen acumulativo')));
     sa.appendChild(h('div', { class: 'saludo-d' }, semanaNodo(), metaNodo()));
@@ -149,9 +148,7 @@
   function riel() {
     const r = h('aside', { class: 'riel', 'aria-label': 'Resumen del día' });
     const rv = M.rachaVigente();
-    r.appendChild(h('section', { class: 'riel-card' }, h('div', { class: 'riel-t' }, Ico('llama', { tam: 26 }), h('div', null, h('strong', { text: rv.dias ? rv.dias + ' día' + (rv.dias === 1 ? '' : 's') + ' de racha' : 'Sin racha todavía' }), h('div', { class: 'peq tenue', text: 'Mejor racha: ' + Math.max(J.estado().mejorRacha, rv.dias) + ' · Escudos: ' + J.escudos() + '/' + J.MAX_ESCUDOS }))), semanaNodo()));
-    const vd = J.vidas();
-    r.appendChild(h('section', { class: 'riel-card' }, h('div', { class: 'riel-t' }, Ico('corazon', { tam: 26 }), h('div', null, h('strong', { text: 'Vidas: ' + vd.n + ' de ' + vd.max }), h('div', { class: 'peq tenue', text: 'Solo se gastan en los retos de nivel.' }))), h('div', { class: 'vidas' }, Array.from({ length: vd.max }, (_, i) => Ico(i < vd.n ? 'corazon' : 'corazonVacio', { tam: 26 }))), vd.n < vd.max ? h('div', { class: 'peq tenue', text: 'Próxima vida en ' + Math.ceil(vd.proximaMs / 60000) + ' min.' }) : null));
+    r.appendChild(h('section', { class: 'riel-card' }, h('div', { class: 'riel-t' }, Ico('llama', { tam: 26 }), h('div', null, h('strong', { text: rv.dias ? rv.dias + ' día' + (rv.dias === 1 ? '' : 's') + ' de racha' : 'Sin racha todavía' }), h('div', { class: 'peq tenue', text: 'Mejor racha: ' + Math.max(J.estado().mejorRacha, rv.dias) }))), semanaNodo()));
     const Bib = ET.Biblioteca;
     if (Bib && Bib.temas.length) {
       const g = Bib.progresoGlobal(), sig = Bib.siguientePendiente();

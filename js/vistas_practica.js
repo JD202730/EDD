@@ -11,27 +11,25 @@
   /** cfg: {nivel, etapa, titulo, subtitulo, volver, fijo, inicial, foco, largo, reto} */
   function sesionPractica(host, cfg) {
     const S = { q: null, ctl: null, pistas: 0, fallos: 0, t0: 0, resuelta: false, registrado: false, resActual: null, ansActual: null, ultimos: [], sesionN: 0, sesionOk: 0, vioSolucion: false, ejemploMostrado: false,
-      iniciada: Date.now(), xp: 0, monedas: 0, log: [], nPreg: 0, terminada: false, dom0: cfg.nivel ? M.dominio(cfg.nivel, cfg.etapa).dom : null, perdidas: 0, vidasIni: cfg.reto ? J.vidas().n : null };
+      iniciada: Date.now(), xp: 0, log: [], nPreg: 0, terminada: false, dom0: cfg.nivel ? M.dominio(cfg.nivel, cfg.etapa).dom : null };
     const nivel = cfg.nivel, etapa = cfg.etapa, largo = cfg.largo || (cfg.fijo ? 1 : LARGO);
     const salida = cfg.volver || '#/panel';
     const raiz = h('div', { class: 'leccion' }), top = h('header', { class: 'leccion-top' }), meta = h('div', { class: 'leccion-meta' }), zona = h('div');
     raiz.append(top, meta, zona); host.appendChild(raiz);
 
-    /* ---------- cabecera: salir, progreso, vidas ---------- */
-    const barraI = h('i'); const vidasN = h('div', { class: 'leccion-vidas', 'aria-live': 'polite' });
+    /* ---------- cabecera: salir, progreso, XP de la lección ---------- */
+    const barraI = h('i'); const xpN = h('div', { class: 'leccion-vidas', 'aria-live': 'polite' });
     const salir = h('button', { type: 'button', class: 'leccion-x', 'aria-label': 'Salir de la lección', onclick: () => { if (S.terminada || !S.sesionN) location.hash = salida; else Vc.confirmar('¿Salir de la lección?', 'Lo que ya respondiste **quedó guardado** en tu progreso. Podrás empezar otra lección cuando quieras.', 'Salir', () => { location.hash = salida; }); } }, Ico('cerrar', { tam: 22 }));
-    top.append(salir, h('div', { class: 'leccion-barra', role: 'progressbar', 'aria-label': 'Progreso de la lección', 'aria-valuemin': 0, 'aria-valuemax': largo, 'aria-valuenow': 0 }, barraI), vidasN);
-    function pintarVidas(perdida) {
-      U.vaciar(vidasN); if (!cfg.reto) { vidasN.appendChild(h('span', { class: 'premio-xp', title: 'XP de esta lección' }, Ico('rayo', { tam: 20 }), '+' + S.xp)); return; }
-      const v = J.vidas(); for (let i = 0; i < v.max; i++) { const c = Ico(i < v.n ? 'corazon' : 'corazonVacio', { tam: 24 }); if (perdida && i === v.n) c.classList.add('perdida'); vidasN.appendChild(c); }
-      vidasN.setAttribute('aria-label', v.n + ' de ' + v.max + ' vidas');
+    top.append(salir, h('div', { class: 'leccion-barra', role: 'progressbar', 'aria-label': 'Progreso de la lección', 'aria-valuemin': 0, 'aria-valuemax': largo, 'aria-valuenow': 0 }, barraI), xpN);
+    function pintarXP() {
+      U.vaciar(xpN); xpN.appendChild(h('span', { class: 'premio-xp', title: 'XP de esta lección' }, Ico('rayo', { tam: 20 }), '+' + S.xp));
     }
     function pintarProgreso() {
       const p = Math.min(1, S.sesionN / largo); barraI.style.width = Math.round(p * 100) + '%';
       const b = top.querySelector('.leccion-barra'); b.setAttribute('aria-valuenow', S.sesionN);
     }
     function pintarCab() {
-      pintarProgreso(); pintarVidas(false); U.vaciar(meta);
+      pintarProgreso(); pintarXP(); U.vaciar(meta);
       const titulo = cfg.titulo || ('Nivel ' + nivel + ' · Etapa ' + etapa + ' — ' + Tm.etapas[etapa].nombre);
       const sub = nivel ? Tm.niveles[nivel - 1].nombre : (cfg.subtitulo || 'Conceptos que más fallas');
       meta.appendChild(h('div', null, h('strong', { role: 'heading', 'aria-level': '1', text: titulo }), h('div', { class: 'peq tenue', text: sub })));
@@ -41,7 +39,7 @@
     function nueva(sel) {
       if (!sel) { mostrarResultados(); return; }
       S.q = Banco.instanciar(sel.tplId, sel.seed, sel.opts); S.nPreg++;
-      S.pistas = 0; S.fallos = 0; S.t0 = Date.now(); S.resuelta = false; S.registrado = false; S.resActual = null; S.ansActual = null; S.vioSolucion = false; S.ejemploMostrado = false; S.perdidaEsta = false;
+      S.pistas = 0; S.fallos = 0; S.t0 = Date.now(); S.resuelta = false; S.registrado = false; S.resActual = null; S.ansActual = null; S.vioSolucion = false; S.ejemploMostrado = false;
       S.ultimos.push(sel.tplId); if (S.ultimos.length > 6) S.ultimos.shift();
       pintarCab(); pintarPregunta();
       window.scrollTo({ top: 0, behavior: Fx.reducido() ? 'auto' : 'smooth' });
@@ -66,7 +64,7 @@
       const btnTeo = h('button', { class: 'btn sec', type: 'button', title: 'Teoría breve', 'aria-label': 'Teoría breve', onclick: () => Vc.teoriaModal(q.conceptos || []) }, Ico('libro', { tam: 18 }), h('span', { class: 't', text: 'Teoría breve' }));
       const btnOk = h('button', { class: 'btn', type: 'button', onclick: comprobar }, 'Comprobar');
       const btnSalta = h('button', { class: 'btn fantasma', type: 'button', onclick: saltar }, 'Saltar');
-      if (cfg.reto) btnSalta.classList.add('oculto');   // en un reto no se puede saltar un ejercicio para esquivar la vida
+      if (cfg.reto) btnSalta.classList.add('oculto');   // en un reto no se salta: cada ejercicio cuenta para superarlo
       const acciones = h('div', { class: 'acciones fijo' }, btnPista, btnTeo, h('span', { class: 'esp' }), btnSalta, btnOk);
       const pistasP = h('div'), fbP = h('div'), extraP = h('div'), finP = h('div');
       card.appendChild(acciones); card.appendChild(pistasP); card.appendChild(fbP); card.appendChild(extraP); card.appendChild(finP);
@@ -113,13 +111,6 @@
         fbP.scrollIntoView({ block: 'nearest', behavior: Fx.reducido() ? 'auto' : 'smooth' });
       }
 
-      /** vida perdida en el reto: solo la primera vez que falla cada ejercicio */
-      function costarVida() {
-        if (!cfg.reto || S.perdidaEsta) return; S.perdidaEsta = true;
-        J.perderVida(); S.perdidas++; pintarVidas(true);
-        if (J.vidas().n <= 0) setTimeout(() => derrota(), 900);
-      }
-
       function resolver(res, ans) {
         S.resuelta = true; S.ctl.lock(true); btnOk.disabled = true; btnPista.disabled = true; btnSalta.classList.add('oculto');
         const r = registrar(true);
@@ -134,7 +125,6 @@
       function fallar(res, ans) {
         S.fallos++;
         M.registrarError(q, ans, res, 'practica');
-        costarVida();
         const concs = (q.conceptos || []).map(c => Tm.conceptos[c] ? Tm.conceptos[c].nombre : c);
         U.vaciar(extraP);
         extraP.appendChild(h('div', { class: 'panel teo' }, h('h4', { text: 'Qué concepto revisar' }), h('p', { html: md('Repasa: **' + concs.slice(0, 3).join('**, **') + '**.') }),
@@ -157,7 +147,6 @@
       function verSolucion() {
         if (S.resuelta || S.vioSolucion) return;
         S.vioSolucion = true; S.ctl.lock(true); btnOk.disabled = true; btnPista.disabled = true; btnSalta.classList.add('oculto');
-        if (S.fallos === 0) costarVida();
         const r = registrar(false); S.sesionN++;
         const sol = Vc.solucionNodo(q); extraP.appendChild(sol);
         const an = Vc.animacionDe(q); if (an) extraP.appendChild(an);
@@ -172,16 +161,15 @@
         S.registrado = true;
         const res = S.resActual || { score: 0, ok: false };
         const r = M.registrarPractica(q, res, { pistas: S.pistas, fallosPrevios: S.fallos, resuelta: resuelta && !S.vioSolucion, verSolucion: S.vioSolucion, ms: Date.now() - S.t0 });
-        const premio = J.ultimoPremio || { monedas: 0 };
-        S.xp += r.xp; S.monedas += premio.monedas; S.log.push({ ok1: resuelta && !S.vioSolucion && S.fallos === 0, xp: r.xp, ms: Date.now() - S.t0 });
-        S.premioUltimo = premio; pintarVidas(false); Vc.celebrarLogros();
+        S.xp += r.xp; S.log.push({ ok1: resuelta && !S.vioSolucion && S.fallos === 0, xp: r.xp, ms: Date.now() - S.t0 });
+        pintarXP(); Vc.celebrarLogros();
         return r;
       }
       function mostrarFin(r, abandono) {
         U.vaciar(finP);
-        const filas = []; const prem = S.premioUltimo || { monedas: 0 };
+        const filas = [];
         if (r) {
-          if (!abandono) filas.push(h('span', { class: 'chip ok' }, Ico('rayo', { tam: 14 }), '+' + r.xp + ' XP'), prem.monedas ? h('span', { class: 'chip aviso' }, Ico('moneda', { tam: 14 }), '+' + prem.monedas) : null, h('span', { class: 'chip', text: 'Dominio: ' + Math.round(r.credito * 100) + ' %' + (S.pistas ? ' · ' + S.pistas + ' pista' + (S.pistas > 1 ? 's' : '') : '') }));
+          if (!abandono) filas.push(h('span', { class: 'chip ok' }, Ico('rayo', { tam: 14 }), '+' + r.xp + ' XP'), h('span', { class: 'chip', text: 'Dominio: ' + Math.round(r.credito * 100) + ' %' + (S.pistas ? ' · ' + S.pistas + ' pista' + (S.pistas > 1 ? 's' : '') : '') }));
           else filas.push(h('span', { class: 'chip mal', text: 'Se registró como no resuelta' }));
         }
         const ultima = terminaLeccion();
@@ -202,23 +190,23 @@
 
     /* ---------- fin de la lección ---------- */
     function celda(clase, ico, valor, texto) { return h('div', { class: 'res-card ' + clase }, Ico(ico, { tam: 28 }), h('b', { text: valor }), h('span', { text: texto })); }
-    function mostrarResultados(derrotado) {
+    function mostrarResultados() {
       if (S.terminada) return; S.terminada = true;
       const total = S.log.length, ok1 = S.log.filter(x => x.ok1).length, ms = Date.now() - S.iniciada;
       const acierto = total ? ok1 / total : 0;
-      let cierre = null, monedasCierre = 0;
-      if (cfg.reto) cierre = J.cerrarReto({ nivel, ok1, total, vidas: J.vidas().n });
-      else if (!cfg.fijo && total >= Math.min(largo, 5)) monedasCierre = J.cerrarLeccion({ total, ok1 });
-      const logros = J.tomarNuevos(); const monedasTotal = S.monedas + monedasCierre + (cierre ? cierre.monedas : 0), xpTotal = S.xp + (cierre ? cierre.xp : 0);
+      let cierre = null;
+      if (cfg.reto) cierre = J.cerrarReto({ nivel, ok1, total });
+      else if (!cfg.fijo && total >= Math.min(largo, 5)) J.cerrarLeccion({ total, ok1 });
+      const logros = J.tomarNuevos(); const xpTotal = S.xp + (cierre ? cierre.xp : 0);
       U.vaciar(top); U.vaciar(meta); U.vaciar(zona); top.appendChild(salir); top.appendChild(h('div', { class: 'leccion-barra' }, h('i', { style: { width: '100%' } })));
       const bien = cfg.reto ? !!(cierre && cierre.ok) : acierto >= 0.8;
-      const humor = derrotado ? 'triste' : (bien ? 'celebra' : (acierto >= 0.5 ? 'feliz' : 'neutral'));
+      const humor = (bien ? 'celebra' : (acierto >= 0.5 ? 'feliz' : 'neutral'));
       let titulo, texto;
-      if (cfg.reto) { titulo = cierre.ok ? 'Reto superado' : (derrotado ? 'Te quedaste sin vidas' : 'Reto no superado'); texto = cierre.ok ? (cierre.primera ? 'Primera vez que superas el reto de este nivel: +' + J.RETO.xpBonus + ' XP y +' + J.PREMIOS.reto + ' monedas.' : 'Ya habías superado este reto: lo repetiste para practicar.') : (derrotado ? 'Tus vidas llegaron a cero. Se recargan solas (1 cada ' + Math.round(J.REGEN_MS / 60000) + ' min) o con monedas en la Tienda.' : 'Necesitabas ' + J.RETO.aciertosMin + ' aciertos a la primera. Repasa la teoría del nivel e inténtalo de nuevo.'); }
+      if (cfg.reto) { titulo = cierre.ok ? 'Reto superado' : 'Reto no superado'; texto = cierre.ok ? (cierre.primera ? 'Primera vez que superas el reto de este nivel: +' + J.RETO.xpBonus + ' XP.' : 'Ya habías superado este reto: lo repetiste para practicar.') : 'Necesitabas ' + J.RETO.aciertosMin + ' aciertos a la primera y lograste ' + ok1 + '. Repasa la teoría del nivel e inténtalo de nuevo.'; }
       else if (total === 0) { titulo = 'Lección sin ejercicios resueltos'; texto = 'Saliste antes de resolver alguno. Cuando quieras, empieza otra.'; }
       else { titulo = acierto >= 0.8 ? 'Lección completada' : 'Lección terminada'; texto = acierto === 1 ? 'Sin ningún error. Así se hace.' : acierto >= 0.8 ? 'Muy buen trabajo: ' + ok1 + ' de ' + total + ' a la primera.' : 'Resolviste ' + ok1 + ' de ' + total + ' a la primera. Los errores quedaron en «Mis errores» para repasarlos.'; }
       const res = h('section', { class: 'resultados' + (cfg.reto ? ' reto-fin' : '') }, ET.Mascota(humor, 130), h('h1', { text: titulo }), h('p', { text: texto }),
-        h('div', { class: 'res-grid' }, celda('xp', 'rayo', '+' + xpTotal, 'XP ganados'), celda('aciertos', 'check', total ? Math.round(acierto * 100) + ' %' : '—', 'aciertos a la primera'), celda('tiempo', 'reloj', fmtTiempo(ms), 'tiempo empleado'), celda('moneda', 'moneda', '+' + monedasTotal, 'monedas ganadas'), cfg.reto ? celda('vida', 'corazon', J.vidas().n + ' / ' + J.vidas().max, 'vidas restantes (gastaste ' + S.perdidas + ')') : null));
+        h('div', { class: 'res-grid' }, celda('xp', 'rayo', '+' + xpTotal, 'XP ganados'), celda('aciertos', 'check', total ? Math.round(acierto * 100) + ' %' : '—', 'aciertos a la primera'), celda('tiempo', 'reloj', fmtTiempo(ms), 'tiempo empleado')));
       if (nivel && S.dom0 !== null) { const d = M.dominio(nivel, etapa), nu = M.etapaCompleta(nivel, etapa); res.appendChild(h('div', { class: 'res-prog' }, h('div', { class: 'fila sep' }, h('strong', { text: 'Etapa ' + etapa + ' del nivel ' + nivel }), h('span', { class: 'peq tenue', text: nu ? 'Completa' : 'Dominio ' + Math.round(S.dom0 * 100) + ' % → ' + Math.round(d.dom * 100) + ' %' })), Vc.barra(d.dom, M.config().umbral), h('div', { class: 'peq tenue', text: 'Meta ' + M.config().umbral + ' % · progreso del nivel: ' + Math.round(M.progresoNivel(nivel) * 100) + ' %' + (!nu && d.n < 5 ? ' · la etapa se completa con al menos 5 respuestas' : '') }))); }
       if (logros.length) res.appendChild(h('div', { class: 'res-logros' }, h('strong', { text: 'Logros desbloqueados' }), logros.map(l => h('div', { class: 'rec' }, Ico('trofeo', { tam: 24 }), h('div', null, h('strong', { text: l.nombre }), h('div', { class: 'peq suave', text: l.desc }))))));
       const siguiente = cfg.fijo ? h('a', { class: 'btn grande', href: salida }, 'Continuar') : h('button', { class: 'btn grande', onclick: () => { location.hash = salida; } }, 'Continuar');
@@ -227,9 +215,7 @@
       if (bien) Fx.confeti(80);
       window.scrollTo({ top: 0 });
     }
-    function derrota() { if (!S.terminada) mostrarResultados(true); }
-
-    pintarVidas(false);
+    pintarXP();
     nueva(cfg.fijo || cfg.inicial || M.siguiente(nivel, cfg.reto ? 'A' : etapa, { ultimos: S.ultimos, foco: cfg.foco }));
   }
 
@@ -247,7 +233,6 @@
   V.reto = function (host, args, query) {
     const nivel = +args[0];
     if (!Tm.niveles[nivel - 1] || !J.retoDisponible(nivel)) { document.body.classList.remove('en-leccion'); host.appendChild(Vc.vacio('🔒', 'Este reto aún no está disponible', 'Se desbloquea al completar la etapa A del nivel.', h('a', { class: 'btn', href: '#/panel' }, 'Volver al mapa'))); return; }
-    if (J.vidas().n < 1) { document.body.classList.remove('en-leccion'); host.appendChild(Vc.vacio('💔', 'No te quedan vidas', 'Se recargan solas (1 cada ' + Math.round(J.REGEN_MS / 60000) + ' min) o con monedas en la Tienda.', h('a', { class: 'btn', href: '#/tienda' }, 'Ir a la Tienda'))); return; }
     J.iniciarReto();
     const inicial = (query && query.tpl && Banco.porId[query.tpl]) ? { tplId: query.tpl, seed: query.seed ? +query.seed : U.newSeed(), opts: null } : null;   // ?tpl=… sirve para probar un ejercicio concreto
     sesionPractica(host, { nivel, etapa: 'A', reto: true, largo: J.RETO.preguntas, titulo: 'Reto del nivel ' + nivel, subtitulo: Tm.niveles[nivel - 1].nombre, inicial });

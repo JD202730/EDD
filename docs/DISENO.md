@@ -17,14 +17,14 @@ Principios que se respetaron al rediseñar:
 | Archivo | Qué contiene |
 |---|---|
 | `css/estilos.css` | Estilos base de la app (formularios, tarjetas, editor, árboles). Define los tokens originales. |
-| `css/juego.css` | **Se carga después** y redefine los tokens (claro, oscuro, paletas) y añade estructura (menú lateral, barra superior, navegación inferior), mapa, lección, resultados, perfil, tienda y animaciones. |
+| `css/juego.css` | **Se carga después** y redefine los tokens (claro, oscuro, paletas) y añade estructura (menú lateral, barra superior, navegación inferior), mapa, lección, resultados, perfil, color y animaciones. |
 | `fonts/lexend-latin.woff2`, `LEXEND-OFL.txt` | Lexend (licencia OFL), solo el subconjunto latino. |
 | `js/ui.js` | `ET.Ico` (iconos SVG), `ET.Mascota` («Nodo»), `ET.Fx` (confeti, números flotantes, contraste automático del color de cada unidad). |
-| `js/juego.js` | `ET.Juego`: monedas, vidas, escudos de racha, meta diaria, logros, tienda, retos. Estado en `E.juego` (se guarda con el progreso). |
+| `js/juego.js` | `ET.Juego`: racha, meta diaria, logros, paleta de color, retos. Estado en `E.juego` (se guarda con el progreso). |
 | `js/vistas_mapa.js` | Pantalla **Aprender**: mapa de unidades, caminos, hoja de información de cada nodo, riel derecho. |
-| `js/vistas_perfil.js` | **Perfil**, **Tienda** y la cola de ventanas de logro. |
+| `js/vistas_perfil.js` | **Perfil**, el selector de color (`V.paletasCard`, se muestra en **Ajustes**) y la cola de ventanas de logro. |
 | `js/vistas_practica.js` | Lección de 10 ejercicios, **Reto del nivel**, repaso, reintento y pantalla de resultados. |
-| `js/motor.js` | Se añadió el bus de eventos (`M.on`), fechas locales y la racha con escudos. |
+| `js/motor.js` | Se añadió el bus de eventos (`M.on`), fechas locales y la racha. |
 | `pruebas/juego_test.js` | `pruebaJuego()` en `pruebas.html`: 61 comprobaciones de las reglas. |
 
 ## Tokens de color
@@ -52,9 +52,9 @@ Los componentes **solo leen variables CSS**; cambiar un tema es cambiar sus valo
 
 Se eligieron los grises cálidos de Claude porque el oscuro anterior (azul noche + violeta) es el aspecto más reconocible de las interfaces generadas con IA; el acento terracota de esa primera versión se cambió por **verde** a petición del usuario, que da una app más viva. La mascota, el logotipo, el favicon, el confeti y la muestra de la paleta «Clásica» usan el mismo verde en los dos temas (`--masc-*`, `--logo-*`, `--def-*` en `:root`).
 
-### Paletas desbloqueables (Tienda, 40 monedas)
+### Paletas de color (libres, en Ajustes)
 
-`oceano` (azul), `uva` (violeta) y `brasa` (naranja): solo cambian `--acento`, `--acento2` y `--acento-bg` (con variante clara y oscura, texto sobre el acento ≥ 4,5:1). La paleta por defecto se guarda con el id `indigo` (por compatibilidad con progreso ya guardado) y en pantalla se llama **Clásica**: es la verde. La paleta «Bosque» (verde, igual que la clásica) pasó a ser «Uva»; `Juego.estado()` migra sola a quien ya la tenía.
+`oceano` (azul), `uva` (violeta) y `brasa` (naranja): se eligen sin costo y solo cambian `--acento`, `--acento2` y `--acento-bg` (con variante clara y oscura, texto sobre el acento ≥ 4,5:1). La paleta por defecto se guarda con el id `indigo` (por compatibilidad con progreso ya guardado) y en pantalla se llama **Clásica**: es la verde. La paleta «Bosque» (verde, igual que la clásica) pasó a ser «Uva»; `Juego.estado()` migra sola a quien ya la tenía.
 
 ### Color de cada unidad
 
@@ -83,7 +83,7 @@ Cada animación responde a una acción o marca el objetivo; todas se apagan con 
 | Botones | Se elevan con rebote al pasar el cursor y se hunden al pulsar (borde inferior de color). |
 | Mapa | Los nodos entran en escalón con rebote; el nodo actual late (anillo), su letra menea cada pocos segundos y el globo «Seguir» flota; al pasar el cursor el nodo se inclina; un nodo bloqueado se sacude. |
 | Mascota «Nodo» | Parpadea, respira y bota (feliz); salta al pulsarla en el mapa y celebra con dos saltos. |
-| Indicadores de arriba | El que cambia de valor «salta» (`App.refrescarChips` marca `.sube`); la llama oscila si hoy ya practicaste; el corazón late si tienes vidas; la moneda gira al pasar el cursor. |
+| Indicadores de arriba | El que cambia de valor «salta» (`App.refrescarChips` marca `.sube`); la llama oscila si hoy ya practicaste. |
 | Lección | Elegir una opción la resalta con un pequeño salto; acertar rebota la tarjeta de retroalimentación, fallar la sacude; la barra de progreso crece con rebote y tiene un destello continuo. |
 | Resultados y perfil | Las tarjetas entran en cascada; el riel, los logros y las paletas también. |
 | Fondo | Dos resplandores suaves (verde arriba a la derecha, naranja abajo a la izquierda). |
@@ -95,33 +95,27 @@ Detalle técnico: las animaciones de entrada usan `animation-fill-mode: backward
 | Concepto | Regla |
 |---|---|
 | XP | Ya existía en el `Motor`; el juego solo lo muestra y suma la **meta diaria** (15 / 30 / 50 XP, se elige en Perfil). |
-| Monedas | +1 por ejercicio resuelto, +1 más si fue sin pistas ni fallos; +5 lección con ≥ 80 %; +5 lección perfecta; +10 etapa; +25 nivel; +20 reto superado por primera vez (+30 XP); +10 por logro; examen: `round(nota/5 × 15)` con tope 15. |
-| Vidas | Máximo 5, +1 cada 20 min (recarga calculada al mirar, no hay temporizador). **Solo se gastan en el Reto**: la primera falla de cada ejercicio, o ver la solución sin haber fallado. Con 0 vidas el reto termina («Te quedaste sin vidas»). Recargar todas cuesta 20 monedas. |
-| Reto del nivel | 10 ejercicios mezclados de las tres etapas; se supera con **7 o más a la primera** sin quedarte sin vidas. Sin pistas del juego ni «Saltar». |
-| Racha | Días seguidos con práctica o examen, con **fecha local** (antes se usaba UTC y se rompía a las 7 p. m. en Colombia). Si pasan días sin practicar y no hay escudos, vale 0. |
-| Escudos | Máximo 2, 30 monedas cada uno; se gasta solo, uno por día perdido. |
-| Logros | 23, con progreso real (`valor / meta`) y 3 niveles de medalla (bronce, plata, oro). Cada uno da +10 monedas y una ventana de celebración. |
-| Tienda | Escudo (30), recarga de vidas (20), paletas (40). Todo se compra con monedas ganadas estudiando. |
+| Reto del nivel | 10 ejercicios mezclados de las tres etapas; se supera con **7 o más a la primera**. Sin «Saltar». |
+| Racha | Días seguidos con práctica o examen, con **fecha local** (antes se usaba UTC y se rompía a las 7 p. m. en Colombia). Si pasa un día sin practicar, vale 0. |
+| Logros | 22, con progreso real (`valor / meta`) y 3 niveles de medalla (bronce, plata, oro). Cada uno muestra una ventana de celebración. |
 
-Los números que aparecen en la Tienda se leen de `PREMIOS`, `RETO` y `MAX_VIDAS`: si cambias una regla en `juego.js`, el texto de la pantalla cambia solo.
 
 ## Lección y resultados
 
 * Barra superior con cerrar (con confirmación si hay avance), barra de progreso, contador «Ejercicio n de 10» y los corazones (solo en el reto).
 * Barra de acciones fija abajo: Pista, Teoría, Comprobar / Continuar. La retroalimentación (correcto/incorrecto) usa color **y** texto **y** icono; las explicaciones de los errores no se tocaron.
-* Resultados: XP, aciertos a la primera, tiempo, monedas, vidas (en reto) y avance de la etapa. La mascota cambia de humor (feliz, celebra, triste).
+* Resultados: XP, aciertos a la primera, tiempo y avance de la etapa. La mascota cambia de humor (feliz, celebra, neutral).
 
 ## Accesibilidad (comprobado)
 
 * Contraste: todos los pares de tokens claro y oscuro ≥ 4,5:1 para texto y ≥ 3:1 para bordes de control e iconos (script de comprobación en el historial de trabajo; los valores de la tabla de arriba son los verificados).
 * Teclado: enlace «Saltar al contenido», orden lógico (menú → contenido), foco visible, hojas y diálogos con foco atrapado y retorno del foco, `Esc` para cerrar. Cada nodo del mapa es un `button` con nombre accesible («Etapa A, Fundamentos del nivel 1: en curso, tu siguiente objetivo»).
 * Movimiento: con «reducir movimiento» se desactivan confeti, pulsos y transiciones; la única animación continua es el pulso del nodo actual.
-* Los chips de racha, monedas y vidas son enlaces con descripción completa para lectores de pantalla.
+* Los chips de racha y XP son enlaces con descripción completa para lectores de pantalla.
 
 ## Cómo ampliar
 
 * **Un logro nuevo:** añade una entrada a `LOGROS` en `juego.js` (`id`, `nombre`, `desc`, `icono`, `tier`, `valor()`, `meta`). Aparece solo en el Perfil y se concede en el siguiente evento.
-* **Un artículo de la Tienda:** entrada en `ARTICULOS` con `precio` y `puede()`; la compra se implementa en `Juego.comprar`.
 * **Una paleta:** entrada en `PALETAS`, y sus variables `--acento*` (claro y oscuro) en `juego.css`; comprueba el contraste del texto sobre el acento.
 * **Un icono:** función en `TRAZO` o `RELLENO` de `ui.js`.
 * **Un tema nuevo:** redefine los tokens de la sección «oscuro» (hay dos copias idénticas: `data-tema="oscuro"` y la de `data-tema="auto"` dentro de `prefers-color-scheme`).
@@ -130,4 +124,4 @@ Los números que aparecen en la Tienda se leen de `PREMIOS`, `RETO` y `MAX_VIDAS
 
 * No reutilices nombres de clase genéricos (`nodo`, `arista`…) en `juego.css`: `estilos.css` y los dibujos SVG ya los usan.
 * Las capturas del panel del navegador de pruebas a veces salen recortadas (relación de píxeles 1,5); no es un fallo de la app.
-* `Motor.reiniciar()` borra también `E.juego` (monedas, logros, compras): la confirmación de **Ajustes** lo dice.
+* `Motor.reiniciar()` borra también `E.juego` (logros, color, meta): la confirmación de **Ajustes** lo dice.

@@ -1,59 +1,32 @@
-/* juego.js — gamificación: monedas, vidas, escudos de racha, meta diaria, logros y tienda.
+/* juego.js — gamificación: racha, meta diaria, logros, retos de nivel y paleta de color.
    Se apoya en el estado del Motor (E.juego, se guarda con el resto del progreso) y escucha sus eventos (M.on): practica, examen.
-   NO inventa datos: cada cifra sale de lo que el estudiante hizo; las reglas de premio están en PREMIOS y se explican en la Tienda. */
+   NO inventa datos: cada cifra sale de lo que el estudiante hizo. */
 (function (global) {
   'use strict';
   const ET = global.ET, M = ET.Motor, Tm = ET.Temario;
   const Juego = ET.Juego = {};
 
-  /* ===================== reglas (se muestran tal cual en la pantalla «Tienda») ===================== */
-  const MAX_VIDAS = 5, REGEN_MS = 20 * 60 * 1000;
-  const PREMIOS = { ejercicio: 1, sinAyuda: 1, etapa: 10, nivel: 25, leccion: 5, leccionPerfecta: 5, reto: 20, logro: 10, examenPorPunto: 3, examenTope: 15 };
-  const RETO = { preguntas: 10, xpBonus: 30, aciertosMin: 7 };   // el reto gasta las vidas de siempre (hasta MAX_VIDAS)
-  Juego.MAX_VIDAS = MAX_VIDAS; Juego.REGEN_MS = REGEN_MS; Juego.PREMIOS = PREMIOS; Juego.RETO = RETO;
+  /* ===================== reglas del reto de nivel ===================== */
+  const RETO = { preguntas: 10, xpBonus: 30, aciertosMin: 7 };   // se supera con aciertosMin aciertos a la primera de `preguntas`
+  Juego.RETO = RETO;
 
   const base = () => ({
-    monedas: 0, movs: [], vidas: { n: MAX_VIDAS, t: Date.now() }, escudos: 0, mejorRacha: 0, escudosUsados: [], diario: {}, logros: {}, nuevos: [],
-    paleta: 'indigo', paletas: ['indigo'], metaDiaria: 30, visto: { labs: {}, talleres: 0 }, compras: 0, lecciones: { n: 0, perfectas: 0 }, retos: { intentos: 0, superados: 0, porNivel: {} }
+    mejorRacha: 0, diario: {}, logros: {}, nuevos: [],
+    paleta: 'indigo', metaDiaria: 30, visto: { labs: {}, talleres: 0 }, lecciones: { n: 0, perfectas: 0 }, retos: { intentos: 0, superados: 0, porNivel: {} }
   });
+  /* datos de versiones anteriores (monedas, vidas, escudos, tienda) que ya no se usan */
+  const OBSOLETOS = ['monedas', 'movs', 'vidas', 'escudos', 'escudosUsados', 'paletas', 'compras'];
   /** el bloque del juego dentro del estado del Motor (se completa con valores por defecto si falta algo: partidas guardadas antes de existir el juego) */
   const J = Juego.estado = function () {
     const e = M.estado(); if (!e.juego) e.juego = base();
     const b = base(), j = e.juego; Object.keys(b).forEach(k => { if (j[k] === undefined) j[k] = b[k]; });
     ['visto', 'lecciones', 'retos'].forEach(k => Object.keys(b[k]).forEach(s => { if (j[k][s] === undefined) j[k][s] = b[k][s]; }));
+    OBSOLETOS.forEach(k => { delete j[k]; });
+    if (j.logros) delete j.logros.tienda_1;
     if (j.paleta === 'bosque') j.paleta = 'uva';                                   // la paleta «Bosque» pasó a ser «Uva» (la clásica ya es verde)
-    j.paletas = j.paletas.map(p => p === 'bosque' ? 'uva' : p);
     return j;
   };
   const guardar = () => M.guardar();
-
-  /* ===================== monedas ===================== */
-  Juego.monedas = () => J().monedas;
-  Juego.dar = function (n, motivo) {
-    n = Math.round(n); if (!(n > 0)) return 0; const j = J(); j.monedas += n;
-    j.movs.unshift({ t: Date.now(), n, motivo }); if (j.movs.length > 80) j.movs.length = 80;
-    if (Juego.ultimoPremio) Juego.ultimoPremio.monedas += n;
-    return n;
-  };
-  Juego.gastar = function (n, motivo) {
-    const j = J(); if (j.monedas < n) return false; j.monedas -= n;
-    j.movs.unshift({ t: Date.now(), n: -n, motivo }); if (j.movs.length > 80) j.movs.length = 80; return true;
-  };
-
-  /* ===================== vidas (solo en los retos) ===================== */
-  /** recarga perezosa: 1 vida cada REGEN_MS mientras no estén completas */
-  Juego.vidas = function () {
-    const v = J().vidas, ahora = Date.now();
-    if (v.n < MAX_VIDAS) { const ganadas = Math.floor((ahora - v.t) / REGEN_MS); if (ganadas > 0) { v.n = Math.min(MAX_VIDAS, v.n + ganadas); v.t = v.n >= MAX_VIDAS ? ahora : v.t + ganadas * REGEN_MS; } }
-    else v.t = ahora;
-    return { n: v.n, max: MAX_VIDAS, completa: v.n >= MAX_VIDAS, proximaMs: v.n >= MAX_VIDAS ? 0 : Math.max(0, REGEN_MS - (ahora - v.t)) };
-  };
-  Juego.perderVida = function () {
-    const est = Juego.vidas(), v = J().vidas; if (est.n <= 0) return 0;
-    if (est.n >= MAX_VIDAS) v.t = Date.now();   // empieza a contar la recarga desde que se pierde la primera
-    v.n--; guardar(); return v.n;
-  };
-  Juego.recargarVidas = function () { const v = J().vidas; v.n = MAX_VIDAS; v.t = Date.now(); guardar(); };
 
   /* ===================== día, semana y meta diaria ===================== */
   Juego.xpHoy = () => J().diario[M.hoy()] || 0;
@@ -97,105 +70,73 @@
     { id: 'lector_40', nombre: 'Biblioteca a fondo', desc: 'Estudia 40 temas de la Biblioteca.', icono: 'libro', tier: 3, valor: bibLeidos, meta: 40 },
     { id: 'lab_5', nombre: 'Explorador del laboratorio', desc: 'Abre cinco secciones distintas del Laboratorio.', icono: 'lab', tier: 1, valor: () => Object.keys(J().visto.labs).length, meta: 5 },
     { id: 'taller_1', nombre: 'Manos a la obra', desc: 'Resuelve un taller interactivo.', icono: 'pista', tier: 2, valor: () => J().visto.talleres, meta: 1 },
-    { id: 'errores_10', nombre: 'Aprender del error', desc: 'Resuelve 10 ejercicios que habías fallado.', icono: 'errores', tier: 2, valor: erroresResueltos, meta: 10 },
-    { id: 'tienda_1', nombre: 'Primera compra', desc: 'Compra algo en la Tienda.', icono: 'tienda', tier: 1, valor: () => J().compras, meta: 1 }
+    { id: 'errores_10', nombre: 'Aprender del error', desc: 'Resuelve 10 ejercicios que habías fallado.', icono: 'errores', tier: 2, valor: erroresResueltos, meta: 10 }
   ];
   Juego.LOGROS = LOGROS;
   const metaDe = l => typeof l.meta === 'function' ? l.meta() : l.meta;
   /** estado de todos los logros: {def, valor, meta, ok, cuando} */
   Juego.logrosEstado = () => LOGROS.map(l => { const v = l.valor(), m = metaDe(l), t = J().logros[l.id]; return { def: l, valor: Math.min(v, m), meta: m, ok: !!t || v >= m, cuando: t || null }; });
-  /** desbloquea los que ya se cumplen; devuelve los nuevos (con +monedas) */
+  /** desbloquea los que ya se cumplen; devuelve los nuevos */
   Juego.revisarLogros = function () {
     const nuevos = []; const j = J();
-    LOGROS.forEach(l => { if (!j.logros[l.id] && l.valor() >= metaDe(l)) { j.logros[l.id] = Date.now(); Juego.dar(PREMIOS.logro, 'Logro: ' + l.nombre); nuevos.push(l); j.nuevos.push(l.id); } });
+    LOGROS.forEach(l => { if (!j.logros[l.id] && l.valor() >= metaDe(l)) { j.logros[l.id] = Date.now(); nuevos.push(l); j.nuevos.push(l.id); } });
     if (nuevos.length && Juego.ultimoPremio) Juego.ultimoPremio.logros = (Juego.ultimoPremio.logros || []).concat(nuevos);
     return nuevos;
   };
   /** logros desbloqueados que la interfaz aún no ha mostrado (se vacía al leerlos) */
   Juego.tomarNuevos = function () { const j = J(), ids = j.nuevos.splice(0); if (ids.length) guardar(); return ids.map(id => LOGROS.find(l => l.id === id)).filter(Boolean); };
 
-  /* ===================== tienda ===================== */
+  /* ===================== paleta de color (libre: se elige en Ajustes) ===================== */
   const PALETAS = [
-    { id: 'indigo', nombre: 'Clásica', precio: 0, muestra: ['var(--def-1)', 'var(--def-2)'] },
-    { id: 'oceano', nombre: 'Océano', precio: 40, muestra: ['#1d8fe6', '#12c2b8'] },
-    { id: 'uva', nombre: 'Uva', precio: 40, muestra: ['#7c4dff', '#d946ef'] },
-    { id: 'brasa', nombre: 'Brasa', precio: 40, muestra: ['#e5542f', '#f2a33a'] }
+    { id: 'indigo', nombre: 'Clásica', muestra: ['var(--def-1)', 'var(--def-2)'] },
+    { id: 'oceano', nombre: 'Océano', muestra: ['#1d8fe6', '#12c2b8'] },
+    { id: 'uva', nombre: 'Uva', muestra: ['#7c4dff', '#d946ef'] },
+    { id: 'brasa', nombre: 'Brasa', muestra: ['#e5542f', '#f2a33a'] }
   ];
   Juego.PALETAS = PALETAS;
-  const MAX_ESCUDOS = 2;
-  const ARTICULOS = [
-    { id: 'escudo', nombre: 'Escudo de racha', precio: 30, desc: 'Protege la racha si un día no practicas. Se usa solo, una vez por día perdido. Máximo ' + MAX_ESCUDOS + '.', icono: 'escudo', puede: () => J().escudos < MAX_ESCUDOS ? null : 'Ya tienes el máximo (' + MAX_ESCUDOS + ').' },
-    { id: 'vidas', nombre: 'Recarga de vidas', precio: 20, desc: 'Devuelve las ' + MAX_VIDAS + ' vidas para los retos de nivel.', icono: 'corazon', puede: () => Juego.vidas().completa ? 'Tus vidas ya están completas.' : null }
-  ];
-  Juego.ARTICULOS = ARTICULOS; Juego.MAX_ESCUDOS = MAX_ESCUDOS;
-  Juego.escudos = () => J().escudos;
   Juego.paletaActiva = () => J().paleta;
-  Juego.tienePaleta = id => J().paletas.includes(id);
-  Juego.activarPaleta = function (id) { if (!Juego.tienePaleta(id)) return false; J().paleta = id; document.documentElement.dataset.paleta = id; guardar(); return true; };
-  /** compra un artículo o una paleta: devuelve {ok, msg} */
-  Juego.comprar = function (id) {
-    const j = J();
-    if (id.indexOf('paleta_') === 0) {
-      const pa = PALETAS.find(x => 'paleta_' + x.id === id); if (!pa) return { ok: false, msg: 'Artículo desconocido.' };
-      if (Juego.tienePaleta(pa.id)) return { ok: false, msg: 'Ya la tienes.' };
-      if (!Juego.gastar(pa.precio, 'Paleta ' + pa.nombre)) return { ok: false, msg: 'Te faltan ' + (pa.precio - j.monedas) + ' monedas.' };
-      j.paletas.push(pa.id); j.compras++; Juego.activarPaleta(pa.id); Juego.revisarLogros(); guardar(); return { ok: true, msg: 'Paleta «' + pa.nombre + '» desbloqueada y activada.' };
-    }
-    const a = ARTICULOS.find(x => x.id === id); if (!a) return { ok: false, msg: 'Artículo desconocido.' };
-    const no = a.puede(); if (no) return { ok: false, msg: no };
-    if (!Juego.gastar(a.precio, a.nombre)) return { ok: false, msg: 'Te faltan ' + (a.precio - j.monedas) + ' monedas.' };
-    if (id === 'escudo') j.escudos++; else Juego.recargarVidas();
-    j.compras++; Juego.revisarLogros(); guardar(); return { ok: true, msg: a.nombre + ': comprado.' };
-  };
-  Juego.aplicarPaleta = () => { document.documentElement.dataset.paleta = J().paleta || 'indigo'; };
+  Juego.activarPaleta = function (id) { if (!PALETAS.some(p => p.id === id)) return false; J().paleta = id; document.documentElement.dataset.paleta = id; guardar(); return true; };
+  Juego.aplicarPaleta = () => { const id = J().paleta; document.documentElement.dataset.paleta = PALETAS.some(p => p.id === id) ? id : 'indigo'; };
 
   /* ===================== lecciones y retos ===================== */
-  /** r = {total, ok1, xp, ms} al terminar una lección de 10; devuelve las monedas del cierre */
+  /** r = {total, ok1, xp, ms} al terminar una lección de 10 */
   Juego.cerrarLeccion = function (r) {
-    const j = J(); j.lecciones.n++; let m = 0;
-    if (r.total > 0 && r.ok1 / r.total >= 0.8) m += Juego.dar(PREMIOS.leccion, 'Lección terminada');
-    if (r.total > 0 && r.ok1 === r.total) { j.lecciones.perfectas++; m += Juego.dar(PREMIOS.leccionPerfecta, 'Lección perfecta'); }
-    Juego.revisarLogros(); guardar(); return m;
+    const j = J(); j.lecciones.n++;
+    if (r.total > 0 && r.ok1 === r.total) j.lecciones.perfectas++;
+    Juego.revisarLogros(); guardar();
   };
   Juego.retoDisponible = n => !!(Tm.niveles[n - 1]) && M.nivelDesbloqueado(n) && (M.config().desbloqueoLibre || M.etapaCompleta(n, 'A'));
   Juego.retoSuperado = n => !!J().retos.porNivel[n];
   Juego.iniciarReto = function () { J().retos.intentos++; guardar(); };
-  /** al terminar el reto: r = {nivel, ok1, total, vidas}; supera si acierta RETO.aciertosMin y conserva al menos una vida */
+  /** al terminar el reto: r = {nivel, ok1, total}; supera si acierta a la primera RETO.aciertosMin ejercicios */
   Juego.cerrarReto = function (r) {
-    const j = J(), ok = r.vidas > 0 && r.ok1 >= RETO.aciertosMin; let monedas = 0, xp = 0, primera = false;
+    const j = J(), ok = r.ok1 >= RETO.aciertosMin; let xp = 0, primera = false;
     if (ok) {
-      primera = !j.retos.porNivel[r.nivel]; j.retos.superados++; j.retos.porNivel[r.nivel] = { t: Date.now(), ok1: r.ok1, total: r.total, vidas: r.vidas };
-      if (primera) { M.estado().xp += RETO.xpBonus; xp = RETO.xpBonus; j.diario[M.hoy()] = (j.diario[M.hoy()] || 0) + xp; monedas += Juego.dar(PREMIOS.reto, 'Reto del nivel ' + r.nivel); }
+      primera = !j.retos.porNivel[r.nivel]; j.retos.superados++; j.retos.porNivel[r.nivel] = { t: Date.now(), ok1: r.ok1, total: r.total };
+      if (primera) { M.estado().xp += RETO.xpBonus; xp = RETO.xpBonus; j.diario[M.hoy()] = (j.diario[M.hoy()] || 0) + xp; }
     }
-    Juego.revisarLogros(); guardar(); return { ok, primera, xp, monedas };
+    Juego.revisarLogros(); guardar(); return { ok, primera, xp };
   };
 
   /* ===================== visitas (para los logros del laboratorio y los talleres) ===================== */
   Juego.visto = function (clave, id) { const v = J().visto; if (clave === 'lab') { if (!v.labs[id]) { v.labs[id] = Date.now(); Juego.revisarLogros(); guardar(); } } };
 
   /* ===================== eventos del Motor ===================== */
-  Juego.ultimoPremio = { monedas: 0, logros: [] };
-  const nuevoPremio = () => (Juego.ultimoPremio = { monedas: 0, logros: [] });
+  Juego.ultimoPremio = { logros: [] };
+  const nuevoPremio = () => (Juego.ultimoPremio = { logros: [] });
   M.on(function (tipo, d) {
     const j = J();
     if (tipo === 'practica') {
       nuevoPremio();
       if (d.xp) j.diario[M.hoy()] = (j.diario[M.hoy()] || 0) + d.xp;
-      if (d.resuelta) {
-        Juego.dar(PREMIOS.ejercicio, 'Ejercicio resuelto');
-        if (!d.info.pistas && !d.info.fallosPrevios) Juego.dar(PREMIOS.sinAyuda, 'Sin pistas ni fallos');
-        if (d.q.tipo === 'taller') j.visto.talleres++;
-      }
-      if (d.etapaNueva) Juego.dar(d.nivelNuevo ? PREMIOS.nivel : PREMIOS.etapa, d.nivelNuevo ? 'Nivel completado' : 'Etapa completada');
+      if (d.resuelta && d.q.tipo === 'taller') j.visto.talleres++;
       Juego.revisarLogros();
     } else if (tipo === 'examen') {
       nuevoPremio();
       j.diario[M.hoy()] = (j.diario[M.hoy()] || 0) + (d.xp || 0);
-      Juego.dar(Math.min(PREMIOS.examenTope, Math.round((d.entry.nota5 || 0) * PREMIOS.examenPorPunto)), 'Examen terminado');
       Juego.revisarLogros();
     } else if (tipo === 'racha') {
       if (d.dias > j.mejorRacha) j.mejorRacha = d.dias;
-      if (d.escudo) { j.escudos = Math.max(0, j.escudos - d.escudo); j.escudosUsados.push(M.hoy()); }
     }
   });
   Juego.iniciar = function () { J(); Juego.aplicarPaleta(); };
